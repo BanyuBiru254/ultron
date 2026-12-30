@@ -16,7 +16,7 @@ export const DEFAULT_SETTINGS = {
   groqModel: 'openai/gpt-oss-120b',
   openrouterKey: '',
   openrouterModel: 'meta-llama/llama-3.3-70b-instruct:free',
-  webSearch: true,
+  webSearch: false,
   autoSpeakChat: false,
   // Voice Engine
   voiceName: '',

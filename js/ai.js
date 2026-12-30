@@ -142,11 +142,21 @@ async function callGemini({ apiKey, model, systemPrompt, history, userMessage, a
     body.tools = [{ google_search: {} }];
   }
 
-  const res = await fetch(url, {
+  let res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
   });
+
+  // Free-tier keys often hit 429/quota limits on Google Search grounding — retry cleanly without tools
+  if (!res.ok && webSearch && (res.status === 429 || res.status === 400 || res.status === 403)) {
+    delete body.tools;
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+  }
 
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
