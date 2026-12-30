@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#09090c" />
+  <meta name="theme-color" content="#0b0b0d" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="ULTRON" />
@@ -16,7 +16,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
@@ -96,7 +96,10 @@
             <button id="chip-auto-speak" class="chat-mode-chip" title="Speak Ultron replies automatically">Speak Replies</button>
             <button id="btn-stop-voice" class="chat-mode-chip" style="display:none;color:#fff;background:var(--crimson-500);border-color:var(--crimson-400);" title="Stop Ultron from speaking">Stop Voice</button>
           </div>
-          <button id="btn-clear-chat" class="msg-action-btn" title="Clear chat history">Clear</button>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button id="btn-export-chat" class="msg-action-btn" title="Export chat as Markdown">Export</button>
+            <button id="btn-clear-chat" class="msg-action-btn" title="Clear chat history">Clear</button>
+          </div>
         </div>
 
         <div id="chat-messages" class="messages"></div>
@@ -137,6 +140,17 @@
           </div>
         </div>
 
+        <div class="list-toolbar">
+          <input id="task-search-input" class="field field-sm" type="search" placeholder="Search tasks..." aria-label="Search tasks" />
+          <div class="filter-tabs" id="task-filters" style="margin-bottom:0;">
+            <button class="chip active" data-task-filter="all">All</button>
+            <button class="chip" data-task-filter="active">Active</button>
+            <button class="chip" data-task-filter="scheduled">Scheduled</button>
+            <button class="chip" data-task-filter="done">Done</button>
+            <button id="btn-clear-done-tasks" class="chip" style="display:none;margin-left:auto;color:var(--crimson-400);border-color:var(--border-crimson);" type="button">Clear Done</button>
+          </div>
+        </div>
+
         <div id="tasks-list"></div>
       </section>
 
@@ -147,6 +161,11 @@
           <button id="btn-refresh-news" class="btn btn-sm btn-ghost">Refresh</button>
         </div>
         <p class="section-sub">Monitoring Tech & AI, World Events, and Finance. High-impact stories can trigger a silent call.</p>
+        <div id="news-updated" class="section-meta-line"></div>
+
+        <div class="list-toolbar">
+          <input id="news-search-input" class="field field-sm" type="search" placeholder="Search headlines..." aria-label="Search headlines" />
+        </div>
 
         <div class="filter-tabs" id="news-filters">
           <button class="chip active" data-topic="all">All</button>
@@ -171,6 +190,10 @@
             <input id="memory-input" class="field" type="text" placeholder="Tell Ultron something to remember permanently..." />
             <button id="btn-add-memory" class="btn btn-primary" style="flex-shrink:0;">Save</button>
           </div>
+        </div>
+
+        <div class="list-toolbar">
+          <input id="memory-search-input" class="field field-sm" type="search" placeholder="Search memories & files..." aria-label="Search memories and files" />
         </div>
 
         <div id="memories-list"></div>
@@ -224,7 +247,10 @@
       <div class="orb-core"><div class="orb-iris"></div></div>
     </div>
 
-    <div style="width:100%;display:flex;flex-direction:column;align-items:center;gap:22px;">
+    <div style="width:100%;display:flex;flex-direction:column;align-items:center;gap:18px;">
+      <div id="call-waveform" class="call-waveform" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
       <div id="call-subtitle" class="call-subtitle">Listening... speak when ready, Banyu.</div>
 
       <div class="call-controls">

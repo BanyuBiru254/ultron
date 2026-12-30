@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ultron-pwa-v5';
+const CACHE_NAME = 'ultron-pwa-v7';
 const ASSETS = [
   './',
   './index.html',
