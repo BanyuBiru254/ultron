@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ULTRON — Local-First Storage (IndexedDB + localStorage)
+   ULTRON: Local-First Storage (IndexedDB + localStorage)
    100% free, private, on-device persistence.
    ========================================================================== */
 

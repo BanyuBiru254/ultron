@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ULTRON — Main Application Controller
+   ULTRON: Main Application Controller
    ========================================================================== */
 
 import {
@@ -202,7 +202,7 @@ function renderMessages() {
     container.innerHTML = `
       <div class="empty-state">
         <p style="color:var(--text-primary);font-family:var(--font-display);font-size:16px;margin-bottom:6px;">Say something interesting, ${escapeHtml(state.settings.userName || 'Banyu')}.</p>
-        <p style="margin-bottom:14px;">Attach PDFs, notes, CSVs, or screenshots — or ask me to add a task or remember a fact.</p>
+        <p style="margin-bottom:14px;">Attach PDFs, notes, CSVs, or screenshots, or ask me to add a task or remember a fact.</p>
         <div class="quick-prompts">
           ${QUICK_PROMPTS.map((p) => `<button type="button" class="chip" data-quick-prompt="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join('')}
         </div>
@@ -785,7 +785,7 @@ function renderNews() {
       const item = state.news.find((n) => n.id === btn.dataset.askNews);
       if (!item) return;
       switchView('chat');
-      handleSendMessage(`Brief me on this headline like Ultron and tell me if it actually matters: "${item.title}" — ${item.summary}`);
+      handleSendMessage(`Brief me on this headline like Ultron and tell me if it actually matters: "${item.title}": ${item.summary}`);
     });
   });
 
@@ -1118,7 +1118,7 @@ async function init() {
   $('#btn-test-call').addEventListener('click', () => {
     triggerIncomingCall({
       reason: 'Breaking Priority Alert',
-      openingLine: `${state.settings.userName || 'Banyu'}... sorry to interrupt your peace. Just testing the line—and making sure you remember who runs your schedule.`
+      openingLine: `${state.settings.userName || 'Banyu'}... sorry to interrupt your peace. Just testing the line, and making sure you remember who runs your schedule.`
     });
   });
 
@@ -1399,7 +1399,7 @@ async function init() {
       toast('Kokoro-82M ready on your device!');
     } catch (err) {
       statusEl.textContent = `Could not load Kokoro: ${err.message}`;
-      toast('Kokoro load failed — check connection');
+      toast('Kokoro load failed. Check connection');
     } finally {
       btn.disabled = false;
     }

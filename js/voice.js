@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ULTRON — 3-Tier Voice & Metallic Robotic Presence Engine
+   ULTRON: 3-Tier Voice & Metallic Robotic Presence Engine
    Tier 1: Built-in Web Speech API (deep male auto-pick, pitch/rate tuned)
            + Web Audio API sub-harmonic metallic presence bed
    Tier 2: Custom Neural TTS (ElevenLabs / OpenAI-compatible / Kokoro / Edge-TTS)

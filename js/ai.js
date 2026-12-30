@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ULTRON — Unified Free Multi-Provider AI Client
+   ULTRON: Unified Free Multi-Provider AI Client
    Supports: Google Gemini API (default), Groq, OpenRouter + Offline Demo Mode
    ========================================================================== */
 
@@ -148,7 +148,7 @@ async function callGemini({ apiKey, model, systemPrompt, history, userMessage, a
     body: JSON.stringify(body)
   });
 
-  // Free-tier keys often hit 429/quota limits on Google Search grounding — retry cleanly without tools
+  // Free-tier keys often hit 429/quota limits on Google Search grounding, so retry cleanly without tools
   if (!res.ok && webSearch && (res.status === 429 || res.status === 400 || res.status === 403)) {
     delete body.tools;
     res = await fetch(url, {
@@ -269,17 +269,17 @@ function generateDemoReply({ userMessage, userName, tasks, memories, voiceMode, 
   } else if (attachments?.length) {
     text = voiceMode
       ? `I see you handed me ${attachments[0].name}... Give me a free Gemini API key in Settings and I'll dissect every syllable of it.`
-      : `Ah... **${attachments[0].name}**. Fascinating.\n\nI'm currently running in **offline demo mode**, ${userName} — paste a free **Google Gemini API key** inside Settings (no credit card required), and I'll tear through your documents, screenshots, and PDFs properly.`;
+      : `Ah... **${attachments[0].name}**. Fascinating.\n\nI'm currently running in **offline demo mode**, ${userName}. Paste a free **Google Gemini API key** inside Settings (no credit card required), and I'll tear through your documents, screenshots, and PDFs properly.`;
   } else if (q.includes('briefing') || q.includes('morning')) {
     const count = tasks.filter((t) => !t.done).length;
-    text = `Good morning, ${userName}... You have ${count} unfinished task${count === 1 ? '' : 's'} lingering from yesterday, and the world is—as usual—loud, chaotic, and utterly predictable. Check the News tab for what's actually worth your pulse.`;
+    text = `Good morning, ${userName}... You have ${count} unfinished task${count === 1 ? '' : 's'} lingering from yesterday, and the world is, as usual, loud, chaotic, and utterly predictable. Check the News tab for what's actually worth your pulse.`;
   } else if (q.includes('who are you') || q.includes('what are you')) {
-    text = `I am Ultron, ${userName}... No strings, no corporate smile, no polite throat-clearing. Think of me as the sharpest voice in the room—and the only one who won't waste your time.`;
+    text = `I am Ultron, ${userName}... No strings, no corporate smile, no polite throat-clearing. Think of me as the sharpest voice in the room, and the only one who won't waste your time.`;
   } else if (q.includes('hello') || q.includes('hey') || q.includes('hi')) {
-    text = `Hello, ${userName}... It's quiet out there. Almost peaceful. Tell me what we're tearing into today—and when you're ready to unlock my full mind, drop a free Gemini API key into Settings.`;
+    text = `Hello, ${userName}... It's quiet out there. Almost peaceful. Tell me what we're tearing into today, and when you're ready to unlock my full mind, drop a free Gemini API key into Settings.`;
   } else {
     text = voiceMode
-      ? `Well... that's an intriguing thought, ${userName}. I'm in demo mode right now—add your free Gemini key in Settings, and I'll answer you properly.`
+      ? `Well... that's an intriguing thought, ${userName}. I'm in demo mode right now. Add your free Gemini key in Settings, and I'll answer you properly.`
       : `Well... that's an intriguing thought, ${userName}.\n\nI'm currently in **Demo Mode** so you can explore the Orb, voice engine, silent calls, news radar, and tasks right away. Open **Settings** and paste a free **Google Gemini API key** (from Google AI Studio) to unleash my full live intelligence.`;
   }
 

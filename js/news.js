@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ULTRON — Breaking News & Shock Detector
+   ULTRON: Breaking News & Shock Detector
    Monitors: Tech/AI & Science, World News, Finance/Crypto & Markets
    Uses free RSS feeds via rss2json CORS bridge with graceful offline fallback.
    ========================================================================== */
@@ -71,7 +71,7 @@ export async function fetchNewsRadar(topics = ['tech', 'world', 'finance']) {
           }
         }
       } catch {
-        // Silently handled — fallback added if all feeds fail
+        // Silently handled; fallback added if all feeds fail
       }
     })
   );

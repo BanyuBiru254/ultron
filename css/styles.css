@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ULTRON — Stark Editorial Monochrome Design System
+   ULTRON: Stark Editorial Monochrome Design System
    Matte charcoal · Crisp hairlines · Single crimson accent · Zero slop
    ========================================================================== */
 
@@ -32,7 +32,7 @@
   --ok: #22c55e;
   --warn: #f59e0b;
 
-  /* Typography — Technical Editorial Pairing */
+  /* Typography: Technical Editorial Pairing */
   --font-display: 'Barlow Condensed', system-ui, -apple-system, sans-serif;
   --font-body: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
@@ -70,7 +70,7 @@ html, body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* App Shell — centered column on desktop, edge-to-edge on mobile */
+/* App Shell: centered column on desktop, edge-to-edge on mobile */
 #app {
   position: relative;
   display: flex;
@@ -93,7 +93,7 @@ html, body {
 }
 
 /* ==========================================================================
-   TOP BAR — Flat matte header with crisp bottom hairline
+   TOP BAR: Flat matte header with crisp bottom hairline
    ========================================================================== */
 .top-bar {
   flex-shrink: 0;
@@ -231,7 +231,7 @@ html, body {
 }
 
 /* ==========================================================================
-   BUTTONS, CHIPS, & INPUTS — Architectural sharp edges
+   BUTTONS, CHIPS, & INPUTS: Architectural sharp edges
    ========================================================================== */
 .btn {
   display: inline-flex;
@@ -386,7 +386,7 @@ input[type="range"] {
 }
 
 /* ==========================================================================
-   1. CORE VIEW — Stark editorial masthead + precision iris
+   1. CORE VIEW: Stark editorial masthead + precision iris
    ========================================================================== */
 #view-core {
   justify-content: space-between;
@@ -436,7 +436,7 @@ input[type="range"] {
   color: var(--text-primary);
 }
 
-/* Minimal Precision Ring / Iris — static at rest, animates only on active state */
+/* Minimal Precision Ring / Iris: static at rest, animates only on active state */
 .orb-stage {
   position: relative;
   width: 196px;
@@ -718,7 +718,7 @@ input[type="range"] {
 }
 
 /* ==========================================================================
-   2. CHAT VIEW — Clean editorial transcript
+   2. CHAT VIEW: Clean editorial transcript
    ========================================================================== */
 #view-chat {
   padding: 0;
@@ -987,7 +987,7 @@ input[type="range"] {
 }
 
 /* ==========================================================================
-   3. TASKS & CALLS — Flat hairline checklist rows
+   3. TASKS & CALLS: Flat hairline checklist rows
    ========================================================================== */
 .task-item {
   display: flex;
@@ -1053,7 +1053,7 @@ input[type="range"] {
 }
 
 /* ==========================================================================
-   4. NEWS RADAR — Editorial headline rows
+   4. NEWS RADAR: Editorial headline rows
    ========================================================================== */
 .news-card {
   display: flex;
@@ -1102,7 +1102,7 @@ input[type="range"] {
 }
 
 /* ==========================================================================
-   BOTTOM NAVIGATION — Flat hairline tab bar
+   BOTTOM NAVIGATION: Flat hairline tab bar
    ========================================================================== */
 .bottom-nav {
   position: absolute;
@@ -1331,7 +1331,7 @@ input[type="range"] {
 }
 
 /* ==========================================================================
-   SETTINGS DRAWER — Matte editorial panel
+   SETTINGS DRAWER: Matte editorial panel
    ========================================================================== */
 .drawer-backdrop {
   position: fixed;
