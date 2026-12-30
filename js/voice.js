@@ -245,7 +245,7 @@ export async function loadKokoroTTS(onProgress) {
  */
 export async function speakAsUltron(rawText, settings, { onStart, onEnd, onStatus } = {}) {
   stopSpeaking();
-  const text = formatForSpeech(rawText);
+  const text = formatForSpeech(rawText, settings?.userName || 'Banyu');
   if (!text) {
     onEnd?.();
     return;
@@ -498,6 +498,10 @@ export function startListening({ onResult, onInterim, onEnd, onError }) {
     onError?.(err.message);
   }
   return rec;
+}
+
+export function isListening() {
+  return Boolean(activeRecognition);
 }
 
 export function stopListening() {

@@ -115,10 +115,10 @@ export function parseUltronActions(rawText = '') {
 /**
  * Strips markdown & prepares text for dramatic spoken cadence.
  */
-export function formatForSpeech(text = '') {
+export function formatForSpeech(text = '', userName = 'Banyu') {
   return text
     .replace(/<ultron_action>[\s\S]*?<\/ultron_action>/gi, '')
-    .replace(/```[\s\S]*?```/g, ' ... I\'ve placed the code on your screen, Banyu. ')
+    .replace(/```[\s\S]*?```/g, ` ... I've placed the code on your screen, ${userName}. `)
     .replace(/`([^`]+)`/g, '$1')
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1')
     .replace(/https?:\/\/\S+/g, '')

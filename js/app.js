@@ -20,6 +20,7 @@ import {
   stopSpeaking,
   startListening,
   stopListening,
+  isListening,
   playUltronChime,
   startIncomingCallAlert,
   stopIncomingCallAlert,
@@ -36,6 +37,13 @@ const state = {
   documents: [],
   news: [],
   newsFilter: 'all',
+  newsSearch: '',
+  newsUpdatedAt: null,
+  taskFilter: 'all',
+  taskSearch: '',
+  memorySearch: '',
+  editingTaskId: null,
+  editingMemoryId: null,
   pendingAttachments: [],
   isGenerating: false,
   // Call state
@@ -87,6 +95,46 @@ function renderMarkdownLite(text = '') {
     .join('');
 }
 
+function getLocalDateKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function formatRelativeTime(dateInput) {
+  const ts = new Date(dateInput).getTime();
+  if (!ts || Number.isNaN(ts)) return '';
+  const diffMin = Math.floor((Date.now() - ts) / 60000);
+  if (diffMin < 1) return 'Just now';
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay < 7) return `${diffDay}d ago`;
+  return new Date(ts).toLocaleDateString();
+}
+
+async function copyText(text, okMsg = 'Copied') {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    toast(okMsg);
+  } catch {
+    toast('Could not copy text');
+  }
+}
+
 /* --------------------------------------------------------------------------
    Navigation
    -------------------------------------------------------------------------- */
@@ -125,6 +173,13 @@ function setOrbVisual(el, mode, labelEl, labelText) {
   if (!el) return;
   el.classList.remove('listening', 'speaking', 'thinking');
   if (mode) el.classList.add(mode);
+  if (el.id === 'call-orb') {
+    const wave = $('#call-waveform');
+    if (wave) {
+      wave.classList.remove('listening', 'speaking', 'thinking');
+      if (mode) wave.classList.add(mode);
+    }
+  }
   if (labelEl) {
     labelEl.textContent = labelText || '';
     labelEl.classList.toggle('active', Boolean(mode));
@@ -134,16 +189,31 @@ function setOrbVisual(el, mode, labelEl, labelText) {
 /* --------------------------------------------------------------------------
    Chat Rendering & Send
    -------------------------------------------------------------------------- */
+const QUICK_PROMPTS = [
+  'Give me my morning briefing',
+  'Summarize my open tasks',
+  'What are the biggest news alerts?',
+  'Who are you, really?'
+];
+
 function renderMessages() {
   const container = $('#chat-messages');
   if (!state.messages.length) {
     container.innerHTML = `
       <div class="empty-state">
         <p style="color:var(--text-primary);font-family:var(--font-display);font-size:16px;margin-bottom:6px;">Say something interesting, ${escapeHtml(state.settings.userName || 'Banyu')}.</p>
-        <p>Attach PDFs, notes, CSVs, or screenshots — or ask me to add a task or remember a fact.</p>
+        <p style="margin-bottom:14px;">Attach PDFs, notes, CSVs, or screenshots — or ask me to add a task or remember a fact.</p>
+        <div class="quick-prompts">
+          ${QUICK_PROMPTS.map((p) => `<button type="button" class="chip" data-quick-prompt="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join('')}
+        </div>
       </div>`;
+    container.querySelectorAll('[data-quick-prompt]').forEach((btn) => {
+      btn.addEventListener('click', () => handleSendMessage(btn.dataset.quickPrompt));
+    });
     return;
   }
+
+  const lastUltronId = [...state.messages].reverse().find((x) => x.role !== 'user')?.id;
 
   container.innerHTML = state.messages
     .map((m) => {
@@ -159,6 +229,7 @@ function renderMessages() {
       const tools = (m.toolNotes || [])
         .map((n) => `<div class="msg-tool-note">${escapeHtml(n)}</div>`)
         .join('');
+      const isLastUltron = !isUser && m.id === lastUltronId;
 
       return `
         <div class="msg ${isUser ? 'user' : 'ultron'}">
@@ -166,7 +237,11 @@ function renderMessages() {
           ${thumbs}${fileTags}
           <div class="msg-bubble">${isUser ? escapeHtml(m.text).replace(/\n/g, '<br>') : renderMarkdownLite(m.text)}</div>
           ${tools}
-          ${!isUser ? `<div class="msg-actions"><button class="msg-action-btn" data-speak-id="${m.id}">Speak</button></div>` : ''}
+          <div class="msg-actions">
+            ${!isUser ? `<button class="msg-action-btn" data-speak-id="${m.id}">Speak</button>` : ''}
+            <button class="msg-action-btn" data-copy-id="${m.id}">Copy</button>
+            ${isLastUltron ? `<button class="msg-action-btn" data-regen-id="${m.id}">Regenerate</button>` : ''}
+          </div>
         </div>`;
     })
     .join('');
@@ -178,7 +253,65 @@ function renderMessages() {
     });
   });
 
+  container.querySelectorAll('[data-copy-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const msg = state.messages.find((x) => x.id === btn.dataset.copyId);
+      if (msg) copyText(msg.text, 'Message copied');
+    });
+  });
+
+  container.querySelectorAll('[data-regen-id]').forEach((btn) => {
+    btn.addEventListener('click', () => regenerateLastReply());
+  });
+
   scrollChatBottom();
+}
+
+async function regenerateLastReply() {
+  if (state.isGenerating || !state.messages.length) return;
+  const lastIdx = state.messages.length - 1;
+  const lastMsg = state.messages[lastIdx];
+  if (!lastMsg || lastMsg.role === 'user') return;
+
+  const prevUserIdx = [...state.messages].slice(0, lastIdx).map((m) => m.role).lastIndexOf('user');
+  if (prevUserIdx < 0) return;
+  const promptText = state.messages[prevUserIdx].text;
+
+  // Remove the previous Ultron reply and the preceding user message (handleSendMessage re-adds it)
+  const removed = state.messages.splice(prevUserIdx);
+  for (const r of removed) {
+    await dbDelete('messages', r.id);
+  }
+  renderMessages();
+  await handleSendMessage(promptText);
+}
+
+function exportChatMarkdown() {
+  if (!state.messages.length) {
+    toast('No messages to export yet');
+    return;
+  }
+  const userName = state.settings.userName || 'Banyu';
+  const lines = [
+    `# ULTRON Conversation Log`,
+    `Exported: ${new Date().toLocaleString()}`,
+    ''
+  ];
+  for (const m of state.messages) {
+    const who = m.role === 'user' ? userName : 'ULTRON';
+    const time = m.createdAt ? new Date(m.createdAt).toLocaleString() : '';
+    lines.push(`## ${who}${time ? ` · ${time}` : ''}`);
+    lines.push(m.text || '');
+    lines.push('');
+  }
+  const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ultron-chat-${getLocalDateKey()}.md`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('Chat exported');
 }
 
 function setStopVoiceVisible(visible) {
@@ -381,13 +514,40 @@ async function readUploadedFile(file) {
    -------------------------------------------------------------------------- */
 function renderTasks() {
   const list = $('#tasks-list');
-  if (!state.tasks.length) {
-    list.innerHTML = `<div class="empty-state">No tasks yet. Add one above or ask Ultron in chat.</div>`;
+  const clearDoneBtn = $('#btn-clear-done-tasks');
+  const hasDone = state.tasks.some((t) => t.done);
+  if (clearDoneBtn) clearDoneBtn.style.display = hasDone ? 'inline-flex' : 'none';
+
+  const q = state.taskSearch.trim().toLowerCase();
+  const filtered = state.tasks.filter((t) => {
+    if (state.taskFilter === 'active' && t.done) return false;
+    if (state.taskFilter === 'done' && !t.done) return false;
+    if (state.taskFilter === 'scheduled' && !t.remindAt) return false;
+    if (q && !t.text.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  if (!filtered.length) {
+    list.innerHTML = `<div class="empty-state">${state.tasks.length ? 'No matching tasks.' : 'No tasks yet. Add one above or ask Ultron in chat.'}</div>`;
     return;
   }
-  list.innerHTML = state.tasks
-    .map(
-      (t) => `
+
+  list.innerHTML = filtered
+    .map((t) => {
+      if (state.editingTaskId === t.id) {
+        return `
+        <div class="task-item editing">
+          <div class="task-body" style="width:100%;display:flex;flex-direction:column;gap:8px;">
+            <input class="field field-sm" data-edit-task-text="${t.id}" type="text" value="${escapeHtml(t.text)}" />
+            <input class="field field-sm" data-edit-task-remind="${t.id}" type="datetime-local" value="${escapeHtml(t.remindAt || '')}" />
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-sm btn-primary" data-save-task="${t.id}">Save</button>
+              <button class="btn btn-sm btn-ghost" data-cancel-task="${t.id}">Cancel</button>
+            </div>
+          </div>
+        </div>`;
+      }
+      return `
       <div class="task-item ${t.done ? 'done' : ''}">
         <button class="task-check" data-toggle-task="${t.id}" aria-label="Toggle task">
           ${t.done ? '✓' : ''}
@@ -396,9 +556,12 @@ function renderTasks() {
           <div class="task-text">${escapeHtml(t.text)}</div>
           ${t.remindAt ? `<div class="task-meta call-badge">Silent call: ${escapeHtml(new Date(t.remindAt).toLocaleString())}</div>` : ''}
         </div>
-        <button class="msg-action-btn" data-del-task="${t.id}" title="Delete">✕</button>
-      </div>`
-    )
+        <div class="item-actions">
+          <button class="msg-action-btn" data-edit-task="${t.id}" title="Edit">Edit</button>
+          <button class="msg-action-btn" data-del-task="${t.id}" title="Delete" aria-label="Delete task">✕</button>
+        </div>
+      </div>`;
+    })
     .join('');
 
   list.querySelectorAll('[data-toggle-task]').forEach((btn) => {
@@ -409,6 +572,41 @@ function renderTasks() {
       await dbPut('tasks', t);
       renderTasks();
       updateHeaderAndCore();
+    });
+  });
+
+  list.querySelectorAll('[data-edit-task]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.editingTaskId = btn.dataset.editTask;
+      renderTasks();
+    });
+  });
+
+  list.querySelectorAll('[data-cancel-task]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.editingTaskId = null;
+      renderTasks();
+    });
+  });
+
+  list.querySelectorAll('[data-save-task]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.saveTask;
+      const t = state.tasks.find((x) => x.id === id);
+      if (!t) return;
+      const textEl = list.querySelector(`[data-edit-task-text="${id}"]`);
+      const remindEl = list.querySelector(`[data-edit-task-remind="${id}"]`);
+      const nextText = textEl?.value.trim();
+      if (!nextText) return toast('Task text cannot be empty');
+      const nextRemind = remindEl?.value || '';
+      if (nextRemind !== t.remindAt) t.notified = false;
+      t.text = nextText;
+      t.remindAt = nextRemind;
+      await dbPut('tasks', t);
+      state.editingTaskId = null;
+      renderTasks();
+      updateHeaderAndCore();
+      toast('Task updated');
     });
   });
 
@@ -427,18 +625,64 @@ function renderTasks() {
    -------------------------------------------------------------------------- */
 function renderMemories() {
   const list = $('#memories-list');
-  if (!state.memories.length) {
-    list.innerHTML = `<div class="empty-state">No memories stored yet. Ultron remembers anything you save here.</div>`;
+  const q = state.memorySearch.trim().toLowerCase();
+  const filteredMems = state.memories.filter((m) => !q || (m.content || '').toLowerCase().includes(q));
+
+  if (!filteredMems.length) {
+    list.innerHTML = `<div class="empty-state">${state.memories.length ? 'No matching memories.' : 'No memories stored yet. Ultron remembers anything you save here.'}</div>`;
   } else {
-    list.innerHTML = state.memories
-      .map(
-        (m) => `
+    list.innerHTML = filteredMems
+      .map((m) => {
+        if (state.editingMemoryId === m.id) {
+          return `
+          <div class="card" style="display:flex;flex-direction:column;gap:8px;">
+            <textarea class="field field-sm" data-edit-mem-text="${m.id}" rows="2">${escapeHtml(m.content)}</textarea>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-sm btn-primary" data-save-mem="${m.id}">Save</button>
+              <button class="btn btn-sm btn-ghost" data-cancel-mem="${m.id}">Cancel</button>
+            </div>
+          </div>`;
+        }
+        return `
         <div class="card card-row">
-          <span style="font-size:13.5px;color:var(--text-primary);">${escapeHtml(m.content)}</span>
-          <button class="msg-action-btn" data-del-mem="${m.id}">✕</button>
-        </div>`
-      )
+          <span style="font-size:13.5px;color:var(--text-primary);word-break:break-word;">${escapeHtml(m.content)}</span>
+          <div class="item-actions">
+            <button class="msg-action-btn" data-edit-mem="${m.id}" title="Edit">Edit</button>
+            <button class="msg-action-btn" data-del-mem="${m.id}" aria-label="Delete memory">✕</button>
+          </div>
+        </div>`;
+      })
       .join('');
+
+    list.querySelectorAll('[data-edit-mem]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.editingMemoryId = btn.dataset.editMem;
+        renderMemories();
+      });
+    });
+
+    list.querySelectorAll('[data-cancel-mem]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.editingMemoryId = null;
+        renderMemories();
+      });
+    });
+
+    list.querySelectorAll('[data-save-mem]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.saveMem;
+        const m = state.memories.find((x) => x.id === id);
+        if (!m) return;
+        const next = list.querySelector(`[data-edit-mem-text="${id}"]`)?.value.trim();
+        if (!next) return toast('Memory cannot be empty');
+        m.content = next;
+        await dbPut('memories', m);
+        state.editingMemoryId = null;
+        renderMemories();
+        toast('Memory updated');
+      });
+    });
+
     list.querySelectorAll('[data-del-mem]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         state.memories = state.memories.filter((x) => x.id !== btn.dataset.delMem);
@@ -450,10 +694,11 @@ function renderMemories() {
   }
 
   const docsList = $('#docs-list');
-  if (!state.documents.length) {
-    docsList.innerHTML = `<div class="empty-state" style="padding:20px;">No knowledge files uploaded yet.</div>`;
+  const filteredDocs = state.documents.filter((d) => !q || (d.name || '').toLowerCase().includes(q));
+  if (!filteredDocs.length) {
+    docsList.innerHTML = `<div class="empty-state" style="padding:20px;">${state.documents.length ? 'No matching knowledge files.' : 'No knowledge files uploaded yet.'}</div>`;
   } else {
-    docsList.innerHTML = state.documents
+    docsList.innerHTML = filteredDocs
       .map(
         (d) => `
         <div class="card card-row">
@@ -461,7 +706,7 @@ function renderMemories() {
             <div style="font-size:13.5px;font-weight:500;">${escapeHtml(d.name)}</div>
             <div class="task-meta">${Math.round((d.content || '').length / 100) / 10}k chars indexed</div>
           </div>
-          <button class="msg-action-btn" data-del-doc="${d.id}">✕</button>
+          <button class="msg-action-btn" data-del-doc="${d.id}" aria-label="Delete document">✕</button>
         </div>`
       )
       .join('');
@@ -482,23 +727,34 @@ async function refreshNews() {
   $('#news-list').innerHTML = `<div class="empty-state">Scanning global signals...</div>`;
   const items = await fetchNewsRadar(state.settings.newsTopics);
   state.news = items;
+  state.newsUpdatedAt = new Date();
+  const updatedEl = $('#news-updated');
+  if (updatedEl) {
+    updatedEl.textContent = `Last scanned: ${state.newsUpdatedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+  }
   renderNews();
   updateHeaderAndCore();
 
-  // Optional shocking news call trigger
   if (state.settings.shockNewsCallEnabled) {
     const shocking = items.find((n) => n.isShock && n.shockScore >= 6 && !state.notifiedNewsIds.has(n.id));
     if (shocking && state.activeView === 'news') {
       state.notifiedNewsIds.add(shocking.id);
+      toast(`High-impact signal detected: ${shocking.title.slice(0, 56)}...`);
     }
   }
 }
 
 function renderNews() {
   const list = $('#news-list');
+  const q = state.newsSearch.trim().toLowerCase();
   let items = state.news;
   if (state.newsFilter === 'shock') items = items.filter((n) => n.isShock);
   else if (state.newsFilter !== 'all') items = items.filter((n) => n.topic === state.newsFilter);
+  if (q) {
+    items = items.filter((n) =>
+      `${n.title} ${n.summary} ${n.topicLabel}`.toLowerCase().includes(q)
+    );
+  }
 
   if (!items.length) {
     list.innerHTML = `<div class="empty-state">No matching headlines right now.</div>`;
@@ -510,13 +766,14 @@ function renderNews() {
       (n) => `
       <div class="news-card ${n.isShock ? 'shock' : ''}">
         <div class="news-tag-row">
-          <span>${escapeHtml(n.topicLabel)}</span>
+          <span>${escapeHtml(n.topicLabel)}${n.pubDate ? ` · ${escapeHtml(formatRelativeTime(n.pubDate))}` : ''}</span>
           ${n.isShock ? `<span class="shock-label">SHOCK ${n.shockScore}/10</span>` : ''}
         </div>
         <div class="news-title">${escapeHtml(n.title)}</div>
-        <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.4;">${escapeHtml(n.summary)}</div>
+        <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.45;">${escapeHtml(n.summary)}</div>
         <div class="news-actions">
           <button class="btn btn-sm" data-ask-news="${escapeHtml(n.id)}">Ask Ultron</button>
+          ${n.isShock ? `<button class="btn btn-sm btn-primary" data-call-news="${escapeHtml(n.id)}">Call Brief</button>` : ''}
           <a class="btn btn-sm btn-ghost" href="${escapeHtml(n.link)}" target="_blank" rel="noopener">Source</a>
         </div>
       </div>`
@@ -529,6 +786,17 @@ function renderNews() {
       if (!item) return;
       switchView('chat');
       handleSendMessage(`Brief me on this headline like Ultron and tell me if it actually matters: "${item.title}" — ${item.summary}`);
+    });
+  });
+
+  list.querySelectorAll('[data-call-news]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const item = state.news.find((n) => n.id === btn.dataset.callNews);
+      if (!item) return;
+      triggerIncomingCall({
+        reason: `Shock Alert (${item.topicLabel})`,
+        openingLine: `${state.settings.userName || 'Banyu'}... breaking signal. ${item.title}. ${item.summary} Should I break down what this means for you?`
+      });
     });
   });
 }
@@ -642,7 +910,7 @@ function startCallScheduler() {
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, '0');
     const mm = String(now.getMinutes()).padStart(2, '0');
-    const todayKey = now.toISOString().slice(0, 10);
+    const todayKey = getLocalDateKey(now);
 
     // Morning briefing check
     if (
@@ -827,7 +1095,22 @@ async function init() {
   });
 
   // Core actions
-  $('#home-orb').addEventListener('click', () => startVoiceCall());
+  const homeOrb = $('#home-orb');
+  homeOrb.addEventListener('click', () => startVoiceCall());
+  homeOrb.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      startVoiceCall();
+    }
+  });
+  const quoteEl = $('#core-quote');
+  quoteEl.title = 'Tap for another quote';
+  quoteEl.style.cursor = 'pointer';
+  quoteEl.addEventListener('click', () => {
+    const current = quoteEl.textContent;
+    const choices = CORE_QUOTES.filter((q) => q !== current);
+    quoteEl.textContent = choices[Math.floor(Math.random() * choices.length)] || CORE_QUOTES[0];
+  });
   $('#btn-start-call').addEventListener('click', () => startVoiceCall());
   $('#btn-go-chat').addEventListener('click', () => switchView('chat'));
 
@@ -873,9 +1156,17 @@ async function init() {
     stopSpeaking();
     startCallLoopListening();
   });
-  $('#call-orb').addEventListener('click', () => {
+  const callOrb = $('#call-orb');
+  callOrb.addEventListener('click', () => {
     stopSpeaking();
     startCallLoopListening();
+  });
+  callOrb.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      stopSpeaking();
+      startCallLoopListening();
+    }
   });
 
   // Chat toolbar & composer
@@ -889,8 +1180,10 @@ async function init() {
     saveSettings(state.settings);
     updateHeaderAndCore();
   });
+  $('#btn-export-chat').addEventListener('click', exportChatMarkdown);
   $('#btn-clear-chat').addEventListener('click', async () => {
     if (!confirm('Clear all chat messages?')) return;
+    stopChatSpeech();
     state.messages = [];
     await dbClear('messages');
     renderMessages();
@@ -921,20 +1214,32 @@ async function init() {
     renderAttachmentBar();
   });
 
-  // Dictate in chat
-  $('#btn-dictate').addEventListener('click', () => {
+  // Dictate in chat (toggle on/off)
+  const dictateBtn = $('#btn-dictate');
+  dictateBtn.addEventListener('click', () => {
+    if (isListening()) {
+      stopListening();
+      dictateBtn.classList.remove('recording');
+      toast('Dictation stopped');
+      return;
+    }
+    dictateBtn.classList.add('recording');
     toast('Listening...');
     startListening({
       onResult: (txt) => {
         chatInput.value = (chatInput.value ? chatInput.value + ' ' : '') + txt;
         chatInput.dispatchEvent(new Event('input'));
       },
-      onError: (err) => toast(`Mic: ${err}`)
+      onEnd: () => dictateBtn.classList.remove('recording'),
+      onError: (err) => {
+        dictateBtn.classList.remove('recording');
+        toast(`Mic: ${err}`);
+      }
     });
   });
 
-  // Tasks add
-  $('#btn-add-task').addEventListener('click', async () => {
+  // Tasks add, search, filter, clear done
+  const addTask = async () => {
     const text = $('#task-text-input').value.trim();
     if (!text) return;
     const task = {
@@ -952,10 +1257,41 @@ async function init() {
     renderTasks();
     updateHeaderAndCore();
     toast(task.remindAt ? 'Task & silent call scheduled' : 'Task added');
+  };
+  $('#btn-add-task').addEventListener('click', addTask);
+  $('#task-text-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addTask();
+    }
+  });
+  $('#task-search-input').addEventListener('input', (e) => {
+    state.taskSearch = e.target.value;
+    renderTasks();
+  });
+  $$('#task-filters [data-task-filter]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      $$('#task-filters [data-task-filter]').forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+      state.taskFilter = chip.dataset.taskFilter;
+      renderTasks();
+    });
+  });
+  $('#btn-clear-done-tasks').addEventListener('click', async () => {
+    const doneTasks = state.tasks.filter((t) => t.done);
+    if (!doneTasks.length) return;
+    if (!confirm(`Remove ${doneTasks.length} completed task${doneTasks.length === 1 ? '' : 's'}?`)) return;
+    for (const t of doneTasks) {
+      await dbDelete('tasks', t.id);
+    }
+    state.tasks = state.tasks.filter((t) => !t.done);
+    renderTasks();
+    updateHeaderAndCore();
+    toast('Completed tasks cleared');
   });
 
   // Memories & docs
-  $('#btn-add-memory').addEventListener('click', async () => {
+  const addMemory = async () => {
     const content = $('#memory-input').value.trim();
     if (!content) return;
     const mem = { id: uid('mem'), content, createdAt: Date.now() };
@@ -965,6 +1301,17 @@ async function init() {
     renderMemories();
     updateHeaderAndCore();
     toast('Saved to Ultron memory');
+  };
+  $('#btn-add-memory').addEventListener('click', addMemory);
+  $('#memory-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addMemory();
+    }
+  });
+  $('#memory-search-input').addEventListener('input', (e) => {
+    state.memorySearch = e.target.value;
+    renderMemories();
   });
 
   $('#btn-upload-doc').addEventListener('click', () => $('#doc-upload-input').click());
@@ -987,6 +1334,10 @@ async function init() {
 
   // News radar
   $('#btn-refresh-news').addEventListener('click', refreshNews);
+  $('#news-search-input').addEventListener('input', (e) => {
+    state.newsSearch = e.target.value;
+    renderNews();
+  });
   $$('#news-filters .chip').forEach((chip) => {
     chip.addEventListener('click', () => {
       $$('#news-filters .chip').forEach((c) => c.classList.remove('active'));
@@ -1086,10 +1437,12 @@ async function init() {
   $('#btn-export-data').addEventListener('click', async () => {
     const data = await exportAllData();
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `ultron-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.href = url;
+    a.download = `ultron-backup-${getLocalDateKey()}.json`;
     a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     toast('Backup exported');
   });
 
@@ -1111,6 +1464,11 @@ async function init() {
   startCallScheduler();
   fetchNewsRadar(state.settings.newsTopics).then((items) => {
     state.news = items;
+    state.newsUpdatedAt = new Date();
+    const updatedEl = $('#news-updated');
+    if (updatedEl) {
+      updatedEl.textContent = `Last scanned: ${state.newsUpdatedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    }
     updateHeaderAndCore();
   });
 
