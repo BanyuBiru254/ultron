@@ -91,9 +91,10 @@
       <!-- 2. CHAT VIEW -->
       <section id="view-chat" class="view" aria-label="Chat">
         <div class="chat-toolbar">
-          <div style="display:flex; gap:6px; align-items:center;">
-            <button id="chip-web-search" class="chat-mode-chip active" title="Toggle Gemini web search grounding">Web Search</button>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <button id="chip-web-search" class="chat-mode-chip" title="Toggle Gemini web search grounding">Web Search</button>
             <button id="chip-auto-speak" class="chat-mode-chip" title="Speak Ultron replies automatically">Speak Replies</button>
+            <button id="btn-stop-voice" class="chat-mode-chip" style="display:none;color:#fff;background:var(--crimson-500);border-color:var(--crimson-400);" title="Stop Ultron from speaking">Stop Voice</button>
           </div>
           <button id="btn-clear-chat" class="msg-action-btn" title="Clear chat history">Clear</button>
         </div>
@@ -392,6 +393,16 @@
           </div>
         </div>
 
+        <div class="setting-field">
+          <label class="setting-label">Quick Voice Presets</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <button type="button" class="chip" data-voice-preset="deep">Deep Ultron</button>
+            <button type="button" class="chip" data-voice-preset="silky">Silky Spader</button>
+            <button type="button" class="chip" data-voice-preset="cyber">Heavy Cyber</button>
+            <button type="button" class="chip" data-voice-preset="natural">Crisp Natural</button>
+          </div>
+        </div>
+
         <div class="toggle-row">
           <span>Robotic / Metallic Resonance</span>
           <label class="toggle">
@@ -404,7 +415,10 @@
           <input id="set-robotic-intensity" type="range" min="0" max="1" step="0.05" value="0.55" />
         </div>
 
-        <button id="btn-test-voice" class="btn btn-sm btn-primary" style="width:100%;">Test Ultron Voice</button>
+        <div style="display:grid;grid-template-columns:1fr auto;gap:8px;">
+          <button id="btn-test-voice" class="btn btn-sm btn-primary">Test Ultron Voice</button>
+          <button id="btn-stop-test-voice" class="btn btn-sm btn-ghost">Stop</button>
+        </div>
       </div>
 
       <!-- Calls & Briefings -->
@@ -439,7 +453,8 @@
 
       <!-- Data -->
       <div class="setting-group">
-        <div class="setting-group-title">Local Data</div>
+        <div class="setting-group-title">App & Local Data</div>
+        <button id="btn-update-app" class="btn btn-sm" style="width:100%;margin-bottom:8px;">Check for App Update</button>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <button id="btn-export-data" class="btn btn-sm">Export JSON</button>
           <button id="btn-wipe-data" class="btn btn-sm btn-ghost" style="color:var(--crimson-400);">Wipe All</button>

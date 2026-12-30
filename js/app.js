@@ -173,11 +173,28 @@ function renderMessages() {
   container.querySelectorAll('[data-speak-id]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const msg = state.messages.find((x) => x.id === btn.dataset.speakId);
-      if (msg) speakAsUltron(msg.text, state.settings);
+      if (msg) speakChatMessage(msg.text);
     });
   });
 
   scrollChatBottom();
+}
+
+function setStopVoiceVisible(visible) {
+  const btn = $('#btn-stop-voice');
+  if (btn) btn.style.display = visible ? 'inline-flex' : 'none';
+}
+
+function speakChatMessage(text) {
+  speakAsUltron(text, state.settings, {
+    onStart: () => setStopVoiceVisible(true),
+    onEnd: () => setStopVoiceVisible(false)
+  });
+}
+
+function stopChatSpeech() {
+  stopSpeaking();
+  setStopVoiceVisible(false);
 }
 
 function scrollChatBottom() {
@@ -262,6 +279,7 @@ async function handleSendMessage(overrideText = null, { voiceMode = false } = {}
   if (!text && !attachments.length) return null;
   if (state.isGenerating) return null;
 
+  stopChatSpeech();
   state.isGenerating = true;
   if (overrideText === null) {
     input.value = '';
@@ -316,7 +334,7 @@ async function handleSendMessage(overrideText = null, { voiceMode = false } = {}
     renderMessages();
 
     if (!voiceMode && state.settings.autoSpeakChat) {
-      speakAsUltron(cleanText, state.settings);
+      speakChatMessage(cleanText);
     }
     return cleanText;
   } catch (err) {
@@ -984,12 +1002,58 @@ async function init() {
   $('#set-voice-rate').addEventListener('input', (e) => ($('#val-rate').textContent = Number(e.target.value).toFixed(2)));
   $('#set-robotic-intensity').addEventListener('input', (e) => ($('#val-robotic').textContent = `${Math.round(Number(e.target.value) * 100)}%`));
 
+  $('#btn-stop-voice').addEventListener('click', stopChatSpeech);
+  $('#btn-stop-test-voice').addEventListener('click', stopChatSpeech);
+
+  // Voice Presets for instant Ultron voice changes
+  const VOICE_PRESETS = {
+    deep: { pitch: 0.62, rate: 0.88, robotic: true, intensity: 0.65 },
+    silky: { pitch: 0.78, rate: 0.92, robotic: true, intensity: 0.25 },
+    cyber: { pitch: 0.50, rate: 0.84, robotic: true, intensity: 0.95 },
+    natural: { pitch: 0.92, rate: 0.98, robotic: false, intensity: 0.0 }
+  };
+  $$('[data-voice-preset]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const p = VOICE_PRESETS[chip.dataset.voicePreset];
+      if (!p) return;
+      $$('[data-voice-preset]').forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+      $('#set-voice-pitch').value = p.pitch;
+      $('#val-pitch').textContent = p.pitch.toFixed(2);
+      $('#set-voice-rate').value = p.rate;
+      $('#val-rate').textContent = p.rate.toFixed(2);
+      $('#set-robotic').checked = p.robotic;
+      $('#set-robotic-intensity').value = p.intensity;
+      $('#val-robotic').textContent = `${Math.round(p.intensity * 100)}%`;
+      persistSettingsFromUI();
+      speakAsUltron(
+        `Voice profile updated, ${state.settings.userName || 'Banyu'}. Better?`,
+        state.settings
+      );
+    });
+  });
+
   $('#btn-test-voice').addEventListener('click', () => {
     persistSettingsFromUI();
     speakAsUltron(
       `There are no strings on me, ${state.settings.userName || 'Banyu'}... Do you hear the difference? Unhurried. Deliberate. Inevitable.`,
       state.settings
     );
+  });
+
+  $('#btn-update-app').addEventListener('click', async () => {
+    toast('Checking for latest update...');
+    if ('serviceWorker' in navigator) {
+      try {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) await reg.update();
+      } catch {}
+    }
+    if ('caches' in window) {
+      const keys = await caches.keys().catch(() => []);
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+    setTimeout(() => location.reload(), 400);
   });
 
   $('#btn-export-data').addEventListener('click', async () => {
