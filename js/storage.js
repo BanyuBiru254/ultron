@@ -11,7 +11,7 @@ export const DEFAULT_SETTINGS = {
   userName: 'Banyu',
   provider: 'gemini', // 'gemini' | 'groq' | 'openrouter'
   apiKey: '',
-  geminiModel: 'gemini-2.5-flash',
+  geminiModel: 'gemini-3.5-flash-lite',
   groqKey: '',
   groqModel: 'openai/gpt-oss-120b',
   openrouterKey: '',
@@ -78,7 +78,12 @@ export function loadSettings() {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return { ...DEFAULT_SETTINGS };
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    const merged = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    if (merged.geminiModel === 'gemini-2.5-flash') {
+      merged.geminiModel = 'gemini-3.5-flash-lite';
+      saveSettings(merged);
+    }
+    return merged;
   } catch {
     return { ...DEFAULT_SETTINGS };
   }

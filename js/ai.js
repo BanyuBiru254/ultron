@@ -56,7 +56,7 @@ export async function sendToUltron({
   if (settings.provider === 'gemini') {
     rawText = await callGemini({
       apiKey: settings.apiKey.trim(),
-      model: settings.geminiModel || 'gemini-2.5-flash',
+      model: settings.geminiModel || 'gemini-3.5-flash-lite',
       systemPrompt,
       history,
       userMessage,

@@ -679,7 +679,7 @@ function syncSettingsUI() {
   $('#set-custom-persona').value = s.customPersonaNotes || '';
   $('#set-provider').value = s.provider || 'gemini';
   $('#set-gemini-key').value = s.apiKey || '';
-  $('#set-gemini-model').value = s.geminiModel || 'gemini-2.5-flash';
+  $('#set-gemini-model').value = s.geminiModel || 'gemini-3.5-flash-lite';
   $('#set-groq-key').value = s.groqKey || '';
   $('#set-groq-model').value = s.groqModel || 'openai/gpt-oss-120b';
   $('#set-or-key').value = s.openrouterKey || '';
@@ -730,7 +730,7 @@ function persistSettingsFromUI() {
   s.customPersonaNotes = $('#set-custom-persona').value.trim();
   s.provider = $('#set-provider').value;
   s.apiKey = $('#set-gemini-key').value.trim();
-  s.geminiModel = $('#set-gemini-model').value.trim() || 'gemini-2.5-flash';
+  s.geminiModel = $('#set-gemini-model').value.trim() || 'gemini-3.5-flash-lite';
   s.groqKey = $('#set-groq-key').value.trim();
   s.groqModel = $('#set-groq-model').value.trim() || 'openai/gpt-oss-120b';
   s.openrouterKey = $('#set-or-key').value.trim();
