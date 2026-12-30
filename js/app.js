@@ -22,7 +22,8 @@ import {
   stopListening,
   playUltronChime,
   startIncomingCallAlert,
-  stopIncomingCallAlert
+  stopIncomingCallAlert,
+  loadKokoroTTS
 } from './voice.js';
 import { fetchNewsRadar } from './news.js';
 
@@ -704,6 +705,7 @@ function syncSettingsUI() {
   $('#set-or-model').value = s.openrouterModel || 'meta-llama/llama-3.3-70b-instruct:free';
 
   $('#set-tts-provider').value = s.ttsProvider || 'browser';
+  $('#set-kokoro-voice').value = s.kokoroVoice || 'am_onyx';
   $('#set-voice-pitch').value = s.voicePitch ?? 0.68;
   $('#val-pitch').textContent = Number(s.voicePitch ?? 0.68).toFixed(2);
   $('#set-voice-rate').value = s.voiceRate ?? 0.90;
@@ -738,6 +740,7 @@ function updateProviderVisibility() {
 function updateTtsVisibility() {
   const t = $('#set-tts-provider').value;
   $('#tts-browser-fields').style.display = t === 'browser' ? 'block' : 'none';
+  $('#tts-kokoro-fields').style.display = t === 'kokoro' ? 'block' : 'none';
   $('#tts-elevenlabs-fields').style.display = t === 'elevenlabs' ? 'block' : 'none';
   $('#tts-custom-fields').style.display = t === 'openai_compat' ? 'block' : 'none';
 }
@@ -755,6 +758,7 @@ function persistSettingsFromUI() {
   s.openrouterModel = $('#set-or-model').value.trim() || 'meta-llama/llama-3.3-70b-instruct:free';
 
   s.ttsProvider = $('#set-tts-provider').value;
+  s.kokoroVoice = $('#set-kokoro-voice').value || 'am_onyx';
   s.voiceName = $('#set-voice-name').value;
   s.voicePitch = parseFloat($('#set-voice-pitch').value);
   s.voiceRate = parseFloat($('#set-voice-rate').value);
@@ -1033,11 +1037,34 @@ async function init() {
     });
   });
 
+  $('#btn-load-kokoro').addEventListener('click', async () => {
+    const statusEl = $('#kokoro-status');
+    const btn = $('#btn-load-kokoro');
+    btn.disabled = true;
+    try {
+      await loadKokoroTTS((msg) => {
+        statusEl.textContent = msg;
+      });
+      toast('Kokoro-82M ready on your device!');
+    } catch (err) {
+      statusEl.textContent = `Could not load Kokoro: ${err.message}`;
+      toast('Kokoro load failed — check connection');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
   $('#btn-test-voice').addEventListener('click', () => {
     persistSettingsFromUI();
+    const statusEl = $('#kokoro-status');
     speakAsUltron(
       `There are no strings on me, ${state.settings.userName || 'Banyu'}... Do you hear the difference? Unhurried. Deliberate. Inevitable.`,
-      state.settings
+      state.settings,
+      {
+        onStatus: (msg) => {
+          if (statusEl && state.settings.ttsProvider === 'kokoro') statusEl.textContent = msg;
+        }
+      }
     );
   });
 

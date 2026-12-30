@@ -185,10 +185,65 @@ export function isSpeaking() {
   return isSpeakingNow;
 }
 
+let kokoroInstance = null;
+let kokoroLoadingPromise = null;
+
+export function isKokoroReady() {
+  return Boolean(kokoroInstance);
+}
+
+/**
+ * Lazy-loads Kokoro-82M directly in the browser (free, cached, zero server).
+ */
+export async function loadKokoroTTS(onProgress) {
+  if (kokoroInstance) return kokoroInstance;
+  if (kokoroLoadingPromise) return kokoroLoadingPromise;
+
+  kokoroLoadingPromise = (async () => {
+    onProgress?.('Loading Kokoro engine...');
+    const mod = await import('https://esm.sh/kokoro-js@1.2.1');
+    const KokoroTTS = mod.KokoroTTS;
+    if (!KokoroTTS) throw new Error('KokoroTTS export missing.');
+
+    const modelId = 'onnx-community/Kokoro-82M-v1.0-ONNX';
+    const hasWebGPU = typeof navigator !== 'undefined' && 'gpu' in navigator;
+
+    const progress_callback = (info) => {
+      if (info?.status === 'progress' && typeof info.progress === 'number') {
+        onProgress?.(`Downloading Kokoro: ${Math.round(info.progress)}%`);
+      } else if (info?.status === 'ready') {
+        onProgress?.('Kokoro ready');
+      }
+    };
+
+    try {
+      kokoroInstance = await KokoroTTS.from_pretrained(modelId, {
+        dtype: 'q8',
+        device: hasWebGPU ? 'webgpu' : 'wasm',
+        progress_callback
+      });
+    } catch {
+      onProgress?.('Retrying on CPU (WASM)...');
+      kokoroInstance = await KokoroTTS.from_pretrained(modelId, {
+        dtype: 'q8',
+        device: 'wasm',
+        progress_callback
+      });
+    }
+    onProgress?.('Kokoro ready (cached on device)');
+    return kokoroInstance;
+  })().catch((err) => {
+    kokoroLoadingPromise = null;
+    throw err;
+  });
+
+  return kokoroLoadingPromise;
+}
+
 /**
  * Speaks text as Ultron using the configured TTS tier.
  */
-export async function speakAsUltron(rawText, settings, { onStart, onEnd } = {}) {
+export async function speakAsUltron(rawText, settings, { onStart, onEnd, onStatus } = {}) {
   stopSpeaking();
   const text = formatForSpeech(rawText);
   if (!text) {
@@ -196,7 +251,23 @@ export async function speakAsUltron(rawText, settings, { onStart, onEnd } = {}) 
     return;
   }
 
-  // Tier 2: ElevenLabs
+  // Tier 2A: Kokoro-82M On-Device Neural TTS (100% Free, Zero Server)
+  if (settings.ttsProvider === 'kokoro') {
+    try {
+      const tts = await loadKokoroTTS(onStatus);
+      onStatus?.('Generating voice...');
+      const voice = settings.kokoroVoice || 'am_onyx';
+      const audioObj = await tts.generate(text, { voice });
+      const blob = audioObj.toBlob();
+      await playAudioBlob(blob, settings, { onStart, onEnd });
+      return;
+    } catch (err) {
+      console.warn('Kokoro TTS failed, falling back to browser voice:', err);
+      onStatus?.(`Kokoro unavailable: ${err.message}. Using phone voice.`);
+    }
+  }
+
+  // Tier 2B: ElevenLabs
   if (settings.ttsProvider === 'elevenlabs' && settings.elevenLabsKey?.trim() && settings.elevenLabsVoiceId?.trim()) {
     try {
       await speakNeuralAudio({
@@ -298,6 +369,10 @@ async function speakNeuralAudio({ url, headers, body, settings, onStart, onEnd }
   });
   if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
   const blob = await res.blob();
+  return playAudioBlob(blob, settings, { onStart, onEnd });
+}
+
+async function playAudioBlob(blob, settings, { onStart, onEnd } = {}) {
   const objUrl = URL.createObjectURL(blob);
 
   return new Promise((resolve, reject) => {

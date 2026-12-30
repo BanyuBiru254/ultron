@@ -347,9 +347,26 @@
           <label class="setting-label" for="set-tts-provider">Voice Engine</label>
           <select id="set-tts-provider" class="field">
             <option value="browser">Phone Voice + Metallic FX (Free)</option>
+            <option value="kokoro">Kokoro-82M AI Voice (On-Device, Free)</option>
             <option value="elevenlabs">ElevenLabs Neural (API Key)</option>
-            <option value="openai_compat">Custom TTS (Edge-TTS / Kokoro)</option>
+            <option value="openai_compat">Custom TTS (Edge-TTS / Server)</option>
           </select>
+        </div>
+
+        <div id="tts-kokoro-fields" style="display:none;">
+          <div class="setting-field">
+            <label class="setting-label" for="set-kokoro-voice">Kokoro Voice</label>
+            <select id="set-kokoro-voice" class="field">
+              <option value="am_onyx">Onyx — Deep & Dark (Best Ultron)</option>
+              <option value="bm_george">George — Calm British (Cinematic)</option>
+              <option value="bm_lewis">Lewis — Deep British</option>
+              <option value="bm_daniel">Daniel — Crisp British</option>
+              <option value="am_adam">Adam — Smooth American</option>
+              <option value="am_michael">Michael — Steady Narrator</option>
+            </select>
+            <div id="kokoro-status" class="setting-hint">100% free, runs directly on your phone. First use downloads ~86 MB (cached afterward).</div>
+          </div>
+          <button type="button" id="btn-load-kokoro" class="btn btn-sm" style="width:100%;margin-bottom:10px;">Download / Preload Kokoro Voice</button>
         </div>
 
         <div id="tts-browser-fields">

@@ -25,8 +25,9 @@ export const DEFAULT_SETTINGS = {
   voiceVolume: 1.0,
   roboticPresence: true,
   roboticIntensity: 0.55,
-  // Custom Neural TTS slot (ElevenLabs / OpenAI-compatible / Edge-TTS / Kokoro)
-  ttsProvider: 'browser', // 'browser' | 'elevenlabs' | 'openai_compat'
+  // Custom Neural TTS slot (Kokoro On-Device / ElevenLabs / OpenAI-compatible / Edge-TTS)
+  ttsProvider: 'browser', // 'browser' | 'kokoro' | 'elevenlabs' | 'openai_compat'
+  kokoroVoice: 'am_onyx',
   elevenLabsKey: '',
   elevenLabsVoiceId: '',
   customTtsUrl: '',
