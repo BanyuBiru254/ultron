@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ULTRON" />
+  <meta name="description" content="ULTRON — Banyu's personal mobile-first AI assistant with voice call mode, silent incoming call alerts, breaking news monitor, tasks, and persistent memory." />
+  <title>ULTRON — Personal AI Assistant</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <img src="./assets/icon-192.png" alt="ULTRON mark" class="brand-mark" />
+        <span class="brand-title">ULTRON</span>
+        <span id="status-dot" class="status-dot" title="Status"></span>
+      </div>
+      <div class="top-actions">
+        <button id="btn-test-call" class="icon-btn accent" title="Simulate incoming Ultron call" aria-label="Test incoming call">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        </button>
+        <button id="btn-open-settings" class="icon-btn" title="Settings" aria-label="Open settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Views -->
+    <main class="views">
+      <!-- 1. CORE (ORB HOME) VIEW -->
+      <section id="view-core" class="view active" aria-label="Ultron Core">
+        <div class="core-greeting">
+          <div id="core-provider-label" class="core-eyebrow">DEMO MODE</div>
+          <h1 id="core-heading" class="core-heading">At your service, Banyu.</h1>
+          <p id="core-quote" class="core-quote">I think you're confusing peace with quiet, Banyu.</p>
+        </div>
+
+        <div id="home-orb" class="orb-stage" role="button" tabindex="0" aria-label="Tap to speak with Ultron">
+          <div class="orb-ring orb-ring-outer"></div>
+          <div class="orb-ring orb-ring-mid"></div>
+          <div class="orb-ambient"></div>
+          <div class="orb-core">
+            <div class="orb-iris"></div>
+          </div>
+        </div>
+        <div id="home-orb-state" class="orb-state-label">Tap orb to initiate voice call</div>
+
+        <div style="width: 100%;">
+          <div class="core-actions">
+            <button id="btn-start-call" class="btn btn-primary">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+              Voice Call
+            </button>
+            <button id="btn-go-chat" class="btn">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              Open Chat
+            </button>
+          </div>
+
+          <div class="core-strip">
+            <button class="stat-tile" data-nav="tasks">
+              <span id="stat-tasks" class="stat-value">0</span>
+              <span class="stat-label">Open Tasks</span>
+            </button>
+            <button class="stat-tile" data-nav="news">
+              <span id="stat-shock" class="stat-value">0</span>
+              <span class="stat-label">Shock Alerts</span>
+            </button>
+            <button class="stat-tile" data-nav="memory">
+              <span id="stat-memories" class="stat-value">0</span>
+              <span class="stat-label">Memories</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. CHAT VIEW -->
+      <section id="view-chat" class="view" aria-label="Chat">
+        <div class="chat-toolbar">
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button id="chip-web-search" class="chat-mode-chip active" title="Toggle Gemini web search grounding">Web Search</button>
+            <button id="chip-auto-speak" class="chat-mode-chip" title="Speak Ultron replies automatically">Speak Replies</button>
+          </div>
+          <button id="btn-clear-chat" class="msg-action-btn" title="Clear chat history">Clear</button>
+        </div>
+
+        <div id="chat-messages" class="messages"></div>
+
+        <div class="composer-wrap">
+          <div id="attachment-bar" class="attachment-bar"></div>
+          <div class="composer">
+            <input id="file-input" type="file" multiple accept="image/*,.pdf,.txt,.md,.csv,.json" hidden />
+            <button id="btn-attach" class="icon-btn" style="width:36px;height:36px;border:none;background:transparent;" title="Attach file or image" aria-label="Attach file">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            </button>
+            <button id="btn-dictate" class="icon-btn" style="width:36px;height:36px;border:none;background:transparent;" title="Voice input" aria-label="Voice input">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+            </button>
+            <textarea id="chat-input" rows="1" placeholder="Speak to Ultron..."></textarea>
+            <button id="btn-send" class="send-btn" aria-label="Send message">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. TASKS & REMINDER CALLS VIEW -->
+      <section id="view-tasks" class="view" aria-label="Tasks and reminders">
+        <div class="section-header">
+          <h2 class="section-title">Tasks & Calls</h2>
+          <button id="btn-trigger-briefing" class="btn btn-sm btn-ghost">Morning Briefing</button>
+        </div>
+        <p class="section-sub">Add tasks or schedule a silent incoming Ultron call when a deadline hits.</p>
+
+        <div class="card">
+          <div class="setting-field">
+            <input id="task-text-input" class="field" type="text" placeholder="What needs doing, Banyu?" />
+          </div>
+          <div class="input-row" style="margin-bottom:0;">
+            <input id="task-remind-input" class="field" type="datetime-local" title="Optional silent call reminder time" />
+            <button id="btn-add-task" class="btn btn-primary" style="flex-shrink:0;">Add</button>
+          </div>
+        </div>
+
+        <div id="tasks-list"></div>
+      </section>
+
+      <!-- 4. NEWS RADAR VIEW -->
+      <section id="view-news" class="view" aria-label="Breaking news radar">
+        <div class="section-header">
+          <h2 class="section-title">News Radar</h2>
+          <button id="btn-refresh-news" class="btn btn-sm btn-ghost">Refresh</button>
+        </div>
+        <p class="section-sub">Monitoring Tech & AI, World Events, and Finance. High-impact stories can trigger a silent call.</p>
+
+        <div class="filter-tabs" id="news-filters">
+          <button class="chip active" data-topic="all">All</button>
+          <button class="chip" data-topic="shock">Shocking Only</button>
+          <button class="chip" data-topic="tech">Tech & AI</button>
+          <button class="chip" data-topic="world">World</button>
+          <button class="chip" data-topic="finance">Finance</button>
+        </div>
+
+        <div id="news-list"></div>
+      </section>
+
+      <!-- 5. MEMORY & DOCUMENTS VIEW -->
+      <section id="view-memory" class="view" aria-label="Memory and knowledge">
+        <div class="section-header">
+          <h2 class="section-title">Memory Core</h2>
+        </div>
+        <p class="section-sub">Facts and uploaded files Ultron keeps on your device to remember across every conversation.</p>
+
+        <div class="card">
+          <div class="input-row" style="margin-bottom:0;">
+            <input id="memory-input" class="field" type="text" placeholder="Tell Ultron something to remember permanently..." />
+            <button id="btn-add-memory" class="btn btn-primary" style="flex-shrink:0;">Save</button>
+          </div>
+        </div>
+
+        <div id="memories-list"></div>
+
+        <div class="section-header" style="margin-top:20px;">
+          <h3 style="font-family:var(--font-display);font-size:16px;font-weight:600;">Knowledge Files</h3>
+          <button id="btn-upload-doc" class="btn btn-sm btn-ghost">+ Upload</button>
+          <input id="doc-upload-input" type="file" accept=".txt,.md,.csv,.json,.pdf" hidden />
+        </div>
+        <div id="docs-list"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Primary navigation">
+      <button class="nav-item active" data-nav="core">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Core</span>
+      </button>
+      <button class="nav-item" data-nav="chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Chat</span>
+      </button>
+      <button class="nav-item" data-nav="tasks">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>Tasks</span>
+      </button>
+      <button class="nav-item" data-nav="news">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg>
+        <span>News</span>
+      </button>
+      <button class="nav-item" data-nav="memory">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        <span>Memory</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- FULL-SCREEN LIVE VOICE CALL OVERLAY -->
+  <div id="overlay-call" class="overlay" aria-hidden="true">
+    <div class="call-header">
+      <div id="call-status-eyebrow" class="call-eyebrow">VOICE LINK ACTIVE</div>
+      <div class="call-name">ULTRON</div>
+      <div id="call-timer" class="call-timer">00:00</div>
+    </div>
+
+    <div id="call-orb" class="orb-stage large" role="button" tabindex="0" aria-label="Tap to interrupt or speak">
+      <div class="orb-ring orb-ring-outer"></div>
+      <div class="orb-ring orb-ring-mid"></div>
+      <div class="orb-ambient"></div>
+      <div class="orb-core"><div class="orb-iris"></div></div>
+    </div>
+
+    <div style="width:100%;display:flex;flex-direction:column;align-items:center;gap:22px;">
+      <div id="call-subtitle" class="call-subtitle">Listening... speak when ready, Banyu.</div>
+
+      <div class="call-controls">
+        <button id="btn-call-mute" class="call-btn" title="Mute microphone" aria-label="Mute">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+        </button>
+        <button id="btn-call-interrupt" class="call-btn" title="Interrupt / talk now" aria-label="Interrupt and talk">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+        </button>
+        <button id="btn-call-end" class="call-btn hangup" title="End voice call" aria-label="End call">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL-SCREEN SILENT INCOMING CALL OVERLAY -->
+  <div id="overlay-incoming" class="overlay" aria-hidden="true">
+    <div class="call-header">
+      <div class="call-eyebrow">INCOMING PRIORITY CALL</div>
+      <div class="call-name">ULTRON</div>
+      <div id="incoming-reason" class="call-reason">Morning Briefing</div>
+      <div class="silent-badge">
+        <span id="incoming-silent-label">Silent Vibration Mode</span>
+      </div>
+    </div>
+
+    <div class="orb-stage large incoming-pulse">
+      <div class="orb-ring orb-ring-outer"></div>
+      <div class="orb-ring orb-ring-mid"></div>
+      <div class="orb-ambient"></div>
+      <div class="orb-core"><div class="orb-iris"></div></div>
+    </div>
+
+    <div class="call-controls" style="gap: 56px;">
+      <button id="btn-incoming-decline" class="call-btn hangup" title="Decline" aria-label="Decline call">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <button id="btn-incoming-answer" class="call-btn answer incoming-pulse" title="Answer" aria-label="Answer call">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- SETTINGS DRAWER -->
+  <div id="settings-backdrop" class="drawer-backdrop"></div>
+  <aside id="settings-drawer" class="drawer" aria-label="Settings">
+    <div class="drawer-header">
+      <span class="drawer-title">ULTRON CORE SETTINGS</span>
+      <button id="btn-close-settings" class="icon-btn" aria-label="Close settings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- Identity -->
+      <div class="setting-group">
+        <div class="setting-group-title">Identity</div>
+        <div class="setting-field">
+          <label class="setting-label" for="set-user-name">Your Name</label>
+          <input id="set-user-name" class="field" type="text" placeholder="Banyu" />
+        </div>
+        <div class="setting-field">
+          <label class="setting-label" for="set-custom-persona">Extra Persona Notes (optional)</label>
+          <textarea id="set-custom-persona" class="field" style="min-height:68px;" placeholder="Add any custom rules or quirks for Ultron..."></textarea>
+        </div>
+      </div>
+
+      <!-- Free AI Brain -->
+      <div class="setting-group">
+        <div class="setting-group-title">Free AI Brain</div>
+        <div class="setting-field">
+          <label class="setting-label" for="set-provider">Provider</label>
+          <select id="set-provider" class="field">
+            <option value="gemini">Google Gemini API (Free — Default)</option>
+            <option value="groq">Groq API (Free — Ultra-fast)</option>
+            <option value="openrouter">OpenRouter (:free models)</option>
+          </select>
+        </div>
+
+        <div id="provider-gemini-fields">
+          <div class="setting-field">
+            <label class="setting-label" for="set-gemini-key">Gemini API Key</label>
+            <input id="set-gemini-key" class="field" type="password" placeholder="AIza..." />
+            <div class="setting-hint">Free key from Google AI Studio (aistudio.google.com) — no credit card required. Stored only on your phone.</div>
+          </div>
+          <div class="setting-field">
+            <label class="setting-label" for="set-gemini-model">Model ID</label>
+            <input id="set-gemini-model" class="field" type="text" placeholder="gemini-2.5-flash" />
+          </div>
+        </div>
+
+        <div id="provider-groq-fields" style="display:none;">
+          <div class="setting-field">
+            <label class="setting-label" for="set-groq-key">Groq API Key</label>
+            <input id="set-groq-key" class="field" type="password" placeholder="gsk_..." />
+          </div>
+          <div class="setting-field">
+            <label class="setting-label" for="set-groq-model">Groq Model ID</label>
+            <input id="set-groq-model" class="field" type="text" placeholder="openai/gpt-oss-120b" />
+          </div>
+        </div>
+
+        <div id="provider-openrouter-fields" style="display:none;">
+          <div class="setting-field">
+            <label class="setting-label" for="set-or-key">OpenRouter API Key</label>
+            <input id="set-or-key" class="field" type="password" placeholder="sk-or-..." />
+          </div>
+          <div class="setting-field">
+            <label class="setting-label" for="set-or-model">Model ID</label>
+            <input id="set-or-model" class="field" type="text" placeholder="meta-llama/llama-3.3-70b-instruct:free" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Ultron Voice Engine -->
+      <div class="setting-group">
+        <div class="setting-group-title">Ultron Voice Engine</div>
+        <div class="setting-field">
+          <label class="setting-label" for="set-tts-provider">Voice Engine</label>
+          <select id="set-tts-provider" class="field">
+            <option value="browser">Phone Voice + Metallic FX (Free)</option>
+            <option value="elevenlabs">ElevenLabs Neural (API Key)</option>
+            <option value="openai_compat">Custom TTS (Edge-TTS / Kokoro)</option>
+          </select>
+        </div>
+
+        <div id="tts-browser-fields">
+          <div class="setting-field">
+            <label class="setting-label" for="set-voice-name">Device Voice</label>
+            <select id="set-voice-name" class="field"></select>
+          </div>
+          <div class="setting-field">
+            <label class="setting-label">Pitch (Lower = Deeper) <span id="val-pitch" class="val">0.68</span></label>
+            <input id="set-voice-pitch" type="range" min="0.45" max="1.2" step="0.02" value="0.68" />
+          </div>
+          <div class="setting-field">
+            <label class="setting-label">Cadence / Speed <span id="val-rate" class="val">0.90</span></label>
+            <input id="set-voice-rate" type="range" min="0.7" max="1.2" step="0.02" value="0.90" />
+          </div>
+        </div>
+
+        <div id="tts-elevenlabs-fields" style="display:none;">
+          <div class="setting-field">
+            <label class="setting-label" for="set-el-key">ElevenLabs API Key</label>
+            <input id="set-el-key" class="field" type="password" placeholder="xi-..." />
+          </div>
+          <div class="setting-field">
+            <label class="setting-label" for="set-el-voice">Voice ID</label>
+            <input id="set-el-voice" class="field" type="text" placeholder="Paste voice ID..." />
+          </div>
+        </div>
+
+        <div id="tts-custom-fields" style="display:none;">
+          <div class="setting-field">
+            <label class="setting-label" for="set-custom-tts-url">TTS Endpoint URL</label>
+            <input id="set-custom-tts-url" class="field" type="url" placeholder="https://your-tts/v1/audio/speech" />
+          </div>
+          <div class="setting-field">
+            <label class="setting-label" for="set-custom-tts-key">Bearer Token (optional)</label>
+            <input id="set-custom-tts-key" class="field" type="password" placeholder="Optional..." />
+          </div>
+          <div class="setting-field">
+            <label class="setting-label" for="set-custom-tts-voice">Voice Name</label>
+            <input id="set-custom-tts-voice" class="field" type="text" placeholder="en-US-ChristopherNeural" />
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <span>Robotic / Metallic Resonance</span>
+          <label class="toggle">
+            <input id="set-robotic" type="checkbox" checked />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="setting-field">
+          <label class="setting-label">Robotic Intensity <span id="val-robotic" class="val">55%</span></label>
+          <input id="set-robotic-intensity" type="range" min="0" max="1" step="0.05" value="0.55" />
+        </div>
+
+        <button id="btn-test-voice" class="btn btn-sm btn-primary" style="width:100%;">Test Ultron Voice</button>
+      </div>
+
+      <!-- Calls & Briefings -->
+      <div class="setting-group">
+        <div class="setting-group-title">Incoming Calls & Alerts</div>
+        <div class="toggle-row">
+          <span>Silent Vibration Only (School/Work)</span>
+          <label class="toggle">
+            <input id="set-silent-call" type="checkbox" checked />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <span>Daily Morning Briefing Call</span>
+          <label class="toggle">
+            <input id="set-briefing-enabled" type="checkbox" checked />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="setting-field">
+          <label class="setting-label" for="set-briefing-time">Briefing Time</label>
+          <input id="set-briefing-time" class="field" type="time" value="07:00" />
+        </div>
+        <div class="toggle-row">
+          <span>Call on Shocking Breaking News</span>
+          <label class="toggle">
+            <input id="set-shock-call" type="checkbox" checked />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Data -->
+      <div class="setting-group">
+        <div class="setting-group-title">Local Data</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button id="btn-export-data" class="btn btn-sm">Export JSON</button>
+          <button id="btn-wipe-data" class="btn btn-sm btn-ghost" style="color:var(--crimson-400);">Wipe All</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div id="toast"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
